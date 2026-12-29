@@ -2,6 +2,7 @@ import {stepSpeed} from './physics.js';
 import {gradeAt, heightAt, LENGTH} from './route.js';
 import {encodeRide} from './fit.js';
 import {connectAtom, fakeAtom} from './bike.js';
+import {totals, summarise, WEEK_GOAL_KM} from './stats.js';
 
 const $ = id => document.getElementById(id);
 const BIKE_KG = 8;
@@ -12,6 +13,31 @@ const stored = (k, v) => { try { return v === undefined ? localStorage.getItem(k
 $('weight').value = stored('weight') || 80;
 $('weight').onchange = () => stored('weight', $('weight').value);
 
+const load = (k, fallback) => { try { return JSON.parse(stored(k)) ?? fallback; } catch { return fallback; } };
+let rides = load('rides', []), simulated = false;
+
+function autosave() { stored('current', JSON.stringify({samples, distance, simulated})); }
+
+function showStats() {
+  const t = totals(rides, Date.now());
+  $('streak').textContent = t.streak;
+  $('week').textContent = t.weekKm.toFixed(1) + ' / ' + WEEK_GOAL_KM + ' km';
+  $('totalKm').textContent = Math.floor(t.km).toLocaleString('en-GB') + ' km';
+  $('totalTime').textContent = Math.floor(t.hours / 24) + 'd ' + Math.floor(t.hours % 24) + 'h';
+  $('totalClimb').textContent = Math.floor(t.elevation).toLocaleString('en-GB') + ' m';
+  $('slices').textContent = t.slices;
+  $('again').hidden = !load('last', null);
+}
+
+const saved = load('current', null);
+if (saved?.samples?.length) {
+  ({samples, distance, simulated} = saved);
+  $('finish').disabled = $('discard').disabled = false;
+  $('start').textContent = 'Resume';
+  $('status').textContent = 'Unfinished ride restored. Connect, then tap Resume.';
+}
+showStats();
+
 function onData(d) {
   if (d.power !== undefined) live.power = Math.max(0, d.power);
   if (d.cadence !== undefined) live.cadence = d.cadence;
@@ -20,6 +46,8 @@ function onData(d) {
 
 function ready(b) {
   bike = b; sentGrade = null;
+  const sim = b.name === 'Simulated bike';
+  simulated = samples.length ? simulated || sim : sim; // an empty ride takes the new bike's type
   $('status').textContent = 'Connected: ' + b.name;
   $('start').disabled = false;
   navigator.wakeLock?.request('screen').catch(() => {});
@@ -27,7 +55,8 @@ function ready(b) {
 
 function lost() {
   bike = null; running = false; live = {power: 0, cadence: 0};
-  $('start').textContent = 'Start'; $('start').disabled = true;
+  $('start').textContent = samples.length ? 'Resume' : 'Start'; $('start').disabled = true;
+  autosave();
   $('status').textContent = 'Bike disconnected. Your ride is kept: connect again, then tap Start.';
 }
 
@@ -41,15 +70,34 @@ $('start').onclick = () => {
   running = !running;
   lastTick = Date.now();
   $('start').textContent = running ? 'Pause' : 'Resume';
+  if (samples.length) autosave();
 };
 
-$('finish').onclick = () => {
-  running = false; $('start').textContent = 'Resume';
+function download(list) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([encodeRide(samples)], {type: 'application/octet-stream'}));
-  a.download = 'atom-ride-' + new Date(samples[0].time).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.fit';
+  a.href = URL.createObjectURL(new Blob([encodeRide(list)], {type: 'application/octet-stream'}));
+  a.download = 'atom-ride-' + new Date(list[0].time).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.fit';
   a.click();
+}
+
+function reset() {
+  running = false; speed = 0; distance = 0; samples = []; sentGrade = null;
+  simulated = bike?.name === 'Simulated bike';
+  stored('current', 'null');
+  $('start').textContent = 'Start';
+  $('finish').disabled = $('discard').disabled = true;
+  showStats();
+}
+
+$('finish').onclick = () => {
+  if (!confirm('Finish this ride?')) return;
+  download(samples);
+  stored('last', JSON.stringify(samples));
+  if (!simulated) { rides.push(summarise(samples)); stored('rides', JSON.stringify(rides)); }
+  reset();
 };
+$('discard').onclick = () => { if (confirm('Discard this ride? It cannot be undone.')) reset(); };
+$('again').onclick = () => download(load('last', []));
 
 function draw() {
   const c = $('profile'), x = c.getContext('2d');
@@ -77,7 +125,8 @@ setInterval(() => {
     if (now - lastRecord >= 1000) {
       lastRecord = now;
       samples.push({time: now, distance, speed, power: live.power, cadence: live.cadence, height: heightAt(distance)});
-      $('finish').disabled = false;
+      $('finish').disabled = $('discard').disabled = false;
+      if (samples.length % 5 === 0) autosave();
     }
   }
   $('power').textContent = live.power;
@@ -90,4 +139,5 @@ setInterval(() => {
   draw();
 }, 250);
 
-window.onbeforeunload = () => samples.length ? true : undefined;
+// Save when the screen locks or you switch apps.
+document.addEventListener('visibilitychange', () => { if (document.hidden && samples.length) autosave(); });

@@ -12,6 +12,7 @@ input{width:64px;font-size:16px;padding:6px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .grid div{background:#1b2c3d;border-radius:8px;padding:6px;text-align:center;font-size:13px}
 .grid b{display:block;font-size:28px}
+.grid strong{display:block;font-size:18px}
 canvas{width:100%;height:110px;background:#1b2c3d;border-radius:8px}
 @media (orientation:landscape){.grid{grid-template-columns:repeat(6,1fr)}}
 </style>
@@ -27,7 +28,13 @@ canvas{width:100%;height:110px;background:#1b2c3d;border-radius:8px}
 <div>km<b id="distance">0.00</b></div><div>Time<b id="time">0:00</b></div><div>Gradient<b id="grade">0%</b></div>
 </div>
 <canvas id="profile" width="800" height="220"></canvas>
-<p><button id="start" disabled>Start</button><button id="finish" disabled>Finish and save FIT</button></p>
+<p><button id="start" disabled>Start</button><button id="finish" disabled>Finish and save FIT</button><button id="discard" disabled>Discard</button><button id="again" hidden>Download last ride</button></p>
+<h3>Weekly streak: <span id="streak"></span> 🔥</h3>
+<div class="grid stats">
+<div>This week<strong id="week"></strong></div><div>Distance<strong id="totalKm"></strong></div><div>Time<strong id="totalTime"></strong></div>
+<div>Elevation<strong id="totalClimb"></strong></div><div>Pizza slices<strong id="slices"></strong></div>
+</div>
+<p><small>Simulated rides don't count towards these.</small></p>
 <script type="module" src="app.js"></script>
 </body>
 </html>
