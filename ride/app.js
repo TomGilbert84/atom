@@ -25,7 +25,6 @@ function showStats() {
   $('totalKm').textContent = Math.floor(t.km).toLocaleString('en-GB') + ' km';
   $('totalTime').textContent = Math.floor(t.hours / 24) + 'd ' + Math.floor(t.hours % 24) + 'h';
   $('totalClimb').textContent = Math.floor(t.elevation).toLocaleString('en-GB') + ' m';
-  $('slices').textContent = t.slices;
   $('again').hidden = !load('last', null);
 }
 

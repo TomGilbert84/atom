@@ -1,11 +1,10 @@
 // Totals and weekly streak, carried over from Zwift on 29 December 2026.
 export const BASELINE = {
   streak: 134, streakWeek: '2026-12-21', // Monday of the last week included in the 134
-  km: 13404, hours: 460, elevation: 94987, slices: 836,
+  km: 13404, hours: 460, elevation: 94987,
 };
 export const MIN_STREAK_KM = 2;      // same minimum ride as Zwift
 export const WEEK_GOAL_KM = 100;
-const KCAL_PER_SLICE = 285;          // assumption, not Zwift's published figure
 
 export function weekKey(time) {
   const d = new Date(time);
@@ -38,7 +37,6 @@ export function totals(rides, now) {
     km: BASELINE.km + sum(rides, 'km'),
     hours: BASELINE.hours + sum(rides, 'seconds') / 3600,
     elevation: BASELINE.elevation + sum(rides, 'ascent'),
-    slices: BASELINE.slices + Math.floor(sum(rides, 'kj') / KCAL_PER_SLICE),
   };
 }
 
@@ -47,6 +45,5 @@ export function summarise(samples) {
   samples.forEach((s, i) => { if (i) ascent += Math.max(0, s.height - samples[i - 1].height); });
   return {
     start: samples[0].time, seconds: samples.length, km: samples.at(-1).distance / 1000, ascent,
-    kj: samples.reduce((s, x) => s + x.power, 0) / 1000,
   };
 }
