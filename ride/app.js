@@ -29,7 +29,7 @@ for (const type of [...new Set(WORKOUTS.map(w => w.type))]) {
 function selectWorkout(id) {
   workout = WORKOUTS.find(w => w.id === id) || null;
   $('workout').value = workout?.id || '';
-  $('erg').hidden = !workout;
+  $('erg').hidden = $('ergButtons').hidden = !workout;
   sentTarget = sentGrade = null;
 }
 const changeIntensity = by => { intensity = Math.min(150, Math.max(50, intensity + by)); $('intensity').textContent = intensity + '%'; };
@@ -39,6 +39,16 @@ $('harder').onclick = () => changeIntensity(5);
 $('ftp').value = stored('ftp') || 265;
 $('ftp').onchange = () => stored('ftp', $('ftp').value);
 const clock = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+
+function view(name) {
+  for (const v of ['home', 'ride']) {
+    $(v + 'View').hidden = v !== name;
+    $('tab' + v[0].toUpperCase() + v.slice(1)).setAttribute('aria-pressed', v === name);
+  }
+}
+$('tabHome').onclick = () => view('home');
+$('tabRide').onclick = $('go').onclick = () => view('ride');
+view('home');
 
 function autosave() { stored('current', JSON.stringify({samples, distance, simulated, workout: workout?.id, intensity})); }
 
@@ -61,6 +71,7 @@ if (saved?.samples?.length) {
   ({samples, distance, simulated} = saved);
   selectWorkout(saved.workout); changeIntensity((saved.intensity || 100) - 100);
   $('workout').disabled = true;
+  view('ride');
   $('finish').disabled = $('discard').disabled = false;
   $('start').textContent = 'Resume';
   $('status').textContent = 'Unfinished ride restored. Connect, then tap Resume.';
@@ -76,14 +87,16 @@ function onData(d) {
 
 function ready(b) {
   bike = b; sentGrade = sentTarget = null;
+  $('connect').hidden = true; view('ride');
   const sim = b.name === 'Simulated bike';
   simulated = samples.length ? simulated || sim : sim; // an empty ride takes the new bike's type
   $('status').textContent = 'Connected: ' + b.name;
   $('start').disabled = false;
-  navigator.wakeLock?.request('screen').catch(() => {});
+  keepAwake();
 }
 
 function lost() {
+  $('connect').hidden = false;
   $('gear').textContent = '–';
   bike = null; running = false; live = {power: 0, cadence: 0};
   $('start').textContent = samples.length ? 'Resume' : 'Start'; $('start').disabled = true;
@@ -129,6 +142,7 @@ $('finish').onclick = () => {
   stored('last', JSON.stringify(samples));
   if (!simulated) { rides.push(summarise(samples)); stored('rides', JSON.stringify(rides)); }
   reset();
+  view('home');
 };
 $('discard').onclick = () => { if (confirm('Discard this ride? It cannot be undone.')) reset(); };
 $('again').onclick = () => download(load('last', []));
@@ -201,3 +215,9 @@ setInterval(() => {
 
 // Save when the screen locks or you switch apps.
 document.addEventListener('visibilitychange', () => { if (document.hidden && samples.length) autosave(); });
+
+// Android drops the screen lock when you switch apps, so take it again on return.
+function keepAwake() { navigator.wakeLock?.request('screen').catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && bike) keepAwake(); });
+
+navigator.serviceWorker?.register('sw.js').catch(console.warn);

@@ -2,52 +2,74 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1a24">
 <title>Atom Ride</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
 <style>
-body{font-family:system-ui,sans-serif;margin:0;padding:10px 16px;background:#0f1a24;color:#eef}
-button{font-size:16px;padding:10px 12px;margin:0 6px 6px 0;border:0;border-radius:8px;background:#f60;color:#111;font-weight:600}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{font-family:system-ui,sans-serif;margin:0;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:#0f1a24;color:#eef}
+button{font-size:16px;padding:10px 12px;border:0;border-radius:8px;background:#f60;color:#111;font-weight:600}
 button:disabled{background:#345;color:#889}
-select{font-size:16px;padding:6px}
-input{width:64px;font-size:16px;padding:6px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-.grid div{background:#1b2c3d;border-radius:8px;padding:6px;text-align:center;font-size:13px}
-.grid b{display:block;font-size:28px}
+nav button{background:#1b2c3d;color:#eef}
+nav button[aria-pressed=true]{background:#f60;color:#111}
+select,input{font-size:16px;padding:6px}
+input{width:72px}
+select{max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 6px}
+.grid div{background:#1b2c3d;border-radius:8px;padding:4px;text-align:center;font-size:13px}
+.grid b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
 .grid strong{display:block;font-size:18px}
-canvas{width:100%;height:110px;background:#1b2c3d;border-radius:8px}
-@media (orientation:landscape){.grid{grid-template-columns:repeat(7,1fr)}}
+#target{color:#fc3}
+canvas{display:block;width:100%;height:130px;background:#1b2c3d;border-radius:8px;margin:0 0 6px}
+progress{width:100%;height:18px}
+#status{font-size:13px}
+@media (orientation:landscape){
+  #rideView{display:flex;flex-direction:column;height:calc(100dvh - 68px)}
+  #metrics{grid-template-columns:repeat(7,1fr)}
+  canvas{flex:1;min-height:60px;height:0}
+  .grid b{font-size:clamp(26px,6vw,56px)}
+}
 </style>
 </head>
 <body>
-<div>
-<button id="connect">Connect Atom</button><button id="fake">Simulated bike</button>
-<br><label>Your weight kg <input id="weight" type="number" inputmode="decimal" value="80"></label>
-<label>Hill feel <select id="feel"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label>
-</div>
-<div>
-<label>Ride <select id="workout"><option value="">Free ride: Alpine loop</option></select></label>
-<label>FTP W <input id="ftp" type="number" inputmode="numeric" value="265"></label>
-</div>
-<div id="status">Not connected</div>
-<div id="erg" hidden>
-<div class="grid"><div>Target<b id="target">-</b></div><div>Interval left<b id="left">-</b></div><div>Next<b id="next">-</b></div></div>
-<button id="easier">Easier -5%</button><button id="harder">Harder +5%</button> <span id="intensity">100%</span>
-</div>
-<div class="grid">
-<div>Power W<b id="power">0</b></div><div>Cadence<b id="cadence">0</b></div><div>km/h<b id="speed">0.0</b></div>
-<div>km<b id="distance">0.00</b></div><div>Time<b id="time">0:00</b></div><div>Gradient<b id="grade">0%</b></div>
-<div>Gear<b id="gear">–</b></div>
-</div>
-<canvas id="profile" width="800" height="220"></canvas>
-<p><button id="start" disabled>Start</button><button id="finish" disabled>Finish and save FIT</button><button id="discard" disabled>Discard</button><button id="again" hidden>Download last ride</button></p>
-<h3>Weekly streak: <span id="streak"></span> 🔥</h3>
-<p><progress id="weekBar" style="width:100%;height:18px"></progress><br><span id="togo"></span></p>
-<div class="grid stats">
-<div>This week<strong id="week"></strong></div><div>Distance<strong id="totalKm"></strong></div><div>Time<strong id="totalTime"></strong></div>
-<div>Elevation<strong id="totalClimb"></strong></div>
-</div>
-<p><small>Simulated rides don't count towards these.</small></p>
-<p><label>Weekly target km <input id="goal" type="number" inputmode="numeric" value="100"></label></p>
+<nav class="row"><button id="tabHome">Home</button><button id="tabRide">Ride</button><span id="status">Not connected</span></nav>
+
+<main id="homeView">
+  <div class="row"><label>Ride <select id="workout"><option value="">Free ride: Alpine loop</option></select></label></div>
+  <div class="row"><button id="go">Go to ride screen</button></div>
+  <h3>Weekly streak: <span id="streak"></span> 🔥</h3>
+  <p><progress id="weekBar"></progress><br><span id="togo"></span></p>
+  <div class="grid">
+    <div>This week<strong id="week"></strong></div><div>Distance<strong id="totalKm"></strong></div><div>Time<strong id="totalTime"></strong></div>
+    <div>Elevation<strong id="totalClimb"></strong></div>
+  </div>
+  <p><button id="again" hidden>Download last ride</button></p>
+  <h3>Settings</h3>
+  <div class="row"><label>FTP W <input id="ftp" type="number" inputmode="numeric" value="265"></label><label>Your weight kg <input id="weight" type="number" inputmode="decimal" value="80"></label></div>
+  <div class="row"><label>Weekly target km <input id="goal" type="number" inputmode="numeric" value="100"></label><label>Hill feel <select id="feel"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label></div>
+  <p><button id="fake">Simulated bike</button></p>
+  <p><small>For testing. Simulated rides don't count towards your totals.</small></p>
+</main>
+
+<main id="rideView" hidden>
+  <div id="erg" hidden>
+    <div class="grid"><div>Target<b id="target">-</b></div><div>Interval left<b id="left">-</b></div><div>Next<b id="next">-</b></div></div>
+  </div>
+  <div class="grid" id="metrics">
+    <div>Power W<b id="power">0</b></div><div>Cadence<b id="cadence">0</b></div><div>km/h<b id="speed">0.0</b></div>
+    <div>km<b id="distance">0.00</b></div><div>Time<b id="time">0:00</b></div><div>Gradient<b id="grade">0%</b></div>
+    <div>Gear<b id="gear">–</b></div>
+  </div>
+  <canvas id="profile" width="800" height="220"></canvas>
+  <div class="row">
+    <button id="connect">Connect Atom</button><button id="start" disabled>Start</button><button id="finish" disabled>Finish</button><button id="discard" disabled>Discard</button>
+    <span id="ergButtons" hidden><button id="easier">-5%</button> <span id="intensity">100%</span> <button id="harder">+5%</button></span>
+  </div>
+</main>
 <script type="module" src="app.js"></script>
 </body>
 </html>

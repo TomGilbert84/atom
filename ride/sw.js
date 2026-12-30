@@ -1,0 +1,13 @@
+// Network first, so updates arrive; the saved copy is only used offline.
+const CACHE = 'atom-ride';
+const FILES = ['./', 'index.html', 'app.js', 'bike.js', 'fit.js', 'gear.js', 'physics.js', 'route.js',
+  'stats.js', 'workouts.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  e.respondWith(fetch(e.request, {cache: 'no-cache'}).then(res => {
+    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); }
+    return res;
+  }).catch(() => caches.match(e.request, {ignoreSearch: true})));
+});
