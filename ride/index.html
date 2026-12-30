@@ -67,6 +67,8 @@ progress{width:100%;height:18px}
   <div class="row"><label>FTP W <input id="ftp" type="number" inputmode="numeric" value="265"></label><label>Your weight kg <input id="weight" type="number" inputmode="decimal" value="80"></label></div>
   <div class="row"><label>Weekly target km <input id="goal" type="number" inputmode="numeric" value="100"></label><label>Hill feel <select id="feel"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label></div>
   <div class="row"><label>Yeti chase <select id="chaser"><option value="off">Off</option><option value="easy">Easy</option><option value="steady">Steady</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label></div>
+  <p class="row"><button id="backup">Back up my rides</button><button id="restore">Restore backup</button><input id="restoreFile" type="file" accept=".json,application/json" hidden></p>
+  <p><small>Your streak and totals live on this phone only. Save a backup now and then.</small></p>
   <p><button id="fake">Simulated bike</button></p>
   <p><small>For testing. Simulated rides don't count towards your totals.</small></p>
 </main>

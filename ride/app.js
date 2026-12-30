@@ -3,6 +3,7 @@ import {gradeAt, heightAt, LENGTH} from './route.js';
 import {encodeRide} from './fit.js';
 import {connectAtom, fakeAtom} from './bike.js';
 import {WORKOUTS, duration, stepAt, watts} from './workouts.js';
+import {makeBackup, readBackup, SETTINGS} from './backup.js';
 import {totals, summarise, WEEK_GOAL_KM} from './stats.js';
 import {newChase, stepChase, yetiWatts, MAX_GAP} from './chase.js';
 
@@ -138,10 +139,8 @@ $('start').onclick = () => {
 };
 
 function download(list) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([encodeRide(list)], {type: 'application/octet-stream'}));
-  a.download = 'atom-ride-' + new Date(list[0].time).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.fit';
-  a.click();
+  saveFile('atom-ride-' + new Date(list[0].time).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.fit',
+    new Blob([encodeRide(list)], {type: 'application/octet-stream'}));
 }
 
 function reset() {
@@ -168,6 +167,29 @@ $('finish').onclick = () => {
 };
 $('discard').onclick = () => { if (confirm('Discard this ride? It cannot be undone.')) reset(); };
 $('again').onclick = () => download(load('last', []));
+
+function saveFile(name, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+}
+$('backup').onclick = () => {
+  const settings = Object.fromEntries(SETTINGS.map(k => [k, stored(k)]).filter(([, v]) => v !== null));
+  saveFile('atom-ride-backup-' + new Date().toISOString().slice(0, 10) + '.json', new Blob([makeBackup(rides, settings)], {type: 'application/json'}));
+};
+$('restore').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async () => {
+  const file = $('restoreFile').files[0];
+  if (!file) return;
+  try {
+    const backup = readBackup(await file.text(), rides);
+    stored('rides', JSON.stringify(backup.rides));
+    for (const k of SETTINGS) if (typeof backup.settings[k] === 'string') stored(k, backup.settings[k]);
+    location.reload();
+  } catch (e) { $('status').textContent = 'Could not restore: ' + e.message; }
+  $('restoreFile').value = '';
+};
 
 function drawWorkout(c, x) {
   const total = duration(workout), top = Math.max(...workout.steps.map(s => s[1]), 100);
