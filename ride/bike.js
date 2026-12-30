@@ -53,10 +53,12 @@ export async function connectAtom(onData, onDisconnect, onGear) {
     });
     await gears.startNotifications();
   } catch (e) { console.warn('No gear data', e); }
-  return {name: device.name, setGrade: g => send(simCommand(g))};
+  return {name: device.name, setGrade: g => send(simCommand(g)),
+    setPower: w => send(Uint8Array.of(0x05, w & 255, w >> 8))};
 }
 
 export function fakeAtom(onData) {
-  const timer = setInterval(() => onData({power: 180, cadence: 85}), 250);
-  return {name: 'Simulated bike', setGrade: () => {}, stop: () => clearInterval(timer)};
+  let power = 180;
+  const timer = setInterval(() => onData({power, cadence: 85}), 250);
+  return {name: 'Simulated bike', setGrade: () => { power = 180; }, setPower: w => { power = w; }, stop: () => clearInterval(timer)};
 }

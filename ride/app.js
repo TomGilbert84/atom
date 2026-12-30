@@ -2,6 +2,7 @@ import {stepSpeed} from './physics.js';
 import {gradeAt, heightAt, LENGTH} from './route.js';
 import {encodeRide} from './fit.js';
 import {connectAtom, fakeAtom} from './bike.js';
+import {WORKOUTS, duration, stepAt, watts} from './workouts.js';
 import {totals, summarise, WEEK_GOAL_KM} from './stats.js';
 
 const $ = id => document.getElementById(id);
@@ -18,7 +19,28 @@ $('feel').onchange = () => { stored('feel', $('feel').value); sentGrade = null; 
 const load = (k, fallback) => { try { return JSON.parse(stored(k)) ?? fallback; } catch { return fallback; } };
 let rides = load('rides', []), simulated = false;
 
-function autosave() { stored('current', JSON.stringify({samples, distance, simulated})); }
+let workout = null, intensity = 100, sentTarget = null;
+for (const type of [...new Set(WORKOUTS.map(w => w.type))]) {
+  const group = document.createElement('optgroup');
+  group.label = type;
+  for (const w of WORKOUTS.filter(x => x.type === type)) group.append(new Option(`${type}: ${w.name} (${duration(w) / 60 | 0} min)`, w.id));
+  $('workout').append(group);
+}
+function selectWorkout(id) {
+  workout = WORKOUTS.find(w => w.id === id) || null;
+  $('workout').value = workout?.id || '';
+  $('erg').hidden = !workout;
+  sentTarget = sentGrade = null;
+}
+const changeIntensity = by => { intensity = Math.min(150, Math.max(50, intensity + by)); $('intensity').textContent = intensity + '%'; };
+$('workout').onchange = () => selectWorkout($('workout').value);
+$('easier').onclick = () => changeIntensity(-5);
+$('harder').onclick = () => changeIntensity(5);
+$('ftp').value = stored('ftp') || 200;
+$('ftp').onchange = () => stored('ftp', $('ftp').value);
+const clock = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+
+function autosave() { stored('current', JSON.stringify({samples, distance, simulated, workout: workout?.id, intensity})); }
 
 function showStats() {
   const t = totals(rides, Date.now());
@@ -33,6 +55,8 @@ function showStats() {
 const saved = load('current', null);
 if (saved?.samples?.length) {
   ({samples, distance, simulated} = saved);
+  selectWorkout(saved.workout); changeIntensity((saved.intensity || 100) - 100);
+  $('workout').disabled = true;
   $('finish').disabled = $('discard').disabled = false;
   $('start').textContent = 'Resume';
   $('status').textContent = 'Unfinished ride restored. Connect, then tap Resume.';
@@ -46,7 +70,7 @@ function onData(d) {
 }
 
 function ready(b) {
-  bike = b; sentGrade = null;
+  bike = b; sentGrade = sentTarget = null;
   const sim = b.name === 'Simulated bike';
   simulated = samples.length ? simulated || sim : sim; // an empty ride takes the new bike's type
   $('status').textContent = 'Connected: ' + b.name;
@@ -70,6 +94,7 @@ $('fake').onclick = () => { bike?.stop?.(); ready(fakeAtom(onData)); };
 
 $('start').onclick = () => {
   running = !running;
+  $('workout').disabled = true;
   lastTick = Date.now();
   $('start').textContent = running ? 'Pause' : 'Resume';
   if (samples.length) autosave();
@@ -86,6 +111,8 @@ function reset() {
   running = false; speed = 0; distance = 0; samples = []; sentGrade = null;
   simulated = bike?.name === 'Simulated bike';
   stored('current', 'null');
+  $('workout').disabled = false; sentTarget = null;
+  intensity = 100; changeIntensity(0);
   $('start').textContent = 'Start';
   $('finish').disabled = $('discard').disabled = true;
   showStats();
@@ -101,8 +128,23 @@ $('finish').onclick = () => {
 $('discard').onclick = () => { if (confirm('Discard this ride? It cannot be undone.')) reset(); };
 $('again').onclick = () => download(load('last', []));
 
+function drawWorkout(c, x) {
+  const total = duration(workout), top = Math.max(...workout.steps.map(s => s[1]), 100);
+  x.clearRect(0, 0, c.width, c.height);
+  let at = 0;
+  for (const [sec, pct] of workout.steps) {
+    const h = (pct || top) / top * (c.height - 10);
+    x.fillStyle = !pct ? '#d33' : pct < 60 ? '#778' : pct < 76 ? '#29c' : pct < 91 ? '#3b6' : pct < 106 ? '#fc3' : '#f63';
+    x.fillRect(at / total * c.width, c.height - h, Math.max(sec / total * c.width - 1, 1), h);
+    at += sec;
+  }
+  x.fillStyle = '#fff';
+  x.fillRect(Math.min(samples.length / total, 1) * c.width - 2, 0, 4, c.height);
+}
+
 function draw() {
   const c = $('profile'), x = c.getContext('2d');
+  if (workout) return drawWorkout(c, x);
   const heights = Array.from({length: 201}, (_, i) => heightAt(i / 200 * (LENGTH - 1)));
   const lo = Math.min(...heights), hi = Math.max(...heights);
   const py = h => c.height - 20 - (h - lo) / (hi - lo || 1) * (c.height - 40);
@@ -117,8 +159,19 @@ function draw() {
 setInterval(() => {
   const now = Date.now();
   if (now - lastData > 3000) live = {power: 0, cadence: 0};
-  const grade = gradeAt(distance);
-  if (bike && grade !== sentGrade) { bike.setGrade(grade * $('feel').value / 100); sentGrade = grade; }
+  const grade = workout ? 0 : gradeAt(distance);
+  const step = workout && stepAt(workout, samples.length);
+  if (step) {
+    const ftp = Number($('ftp').value) || 200;
+    const target = step.pct ? watts(step.pct, ftp, intensity) : 0;
+    if (bike && target !== sentTarget) {
+      if (target) bike.setPower(target); else bike.setGrade(0);
+      sentTarget = target;
+    }
+    $('target').textContent = target ? target + ' W' : 'SPRINT';
+    $('left').textContent = step.done ? 'Done' : clock(Math.ceil(step.left));
+    $('next').textContent = step.next === undefined ? '-' : step.next ? watts(step.next, ftp, intensity) + ' W' : 'SPRINT';
+  } else if (bike && grade !== sentGrade) { bike.setGrade(grade * $('feel').value / 100); sentGrade = grade; }
   if (running) {
     const dt = Math.min((now - lastTick) / 1000, 2);
     lastTick = now;
@@ -126,7 +179,7 @@ setInterval(() => {
     distance += speed * dt;
     if (now - lastRecord >= 1000) {
       lastRecord = now;
-      samples.push({time: now, distance, speed, power: live.power, cadence: live.cadence, height: heightAt(distance)});
+      samples.push({time: now, distance, speed, power: live.power, cadence: live.cadence, height: workout ? 0 : heightAt(distance)});
       $('finish').disabled = $('discard').disabled = false;
       if (samples.length % 5 === 0) autosave();
     }
