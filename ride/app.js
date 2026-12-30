@@ -90,8 +90,11 @@ function onData(d) {
 }
 
 function ready(b) {
+  // A simulated ride never carries over to the real bike, so it can't stop a real ride counting.
+  if (b.name !== 'Simulated bike' && simulated && samples.length) reset();
   bike = b; sentGrade = sentTarget = null;
-  $('connect').hidden = true; view('ride');
+  $('connect').hidden = b.name !== 'Simulated bike';
+  $('disconnect').hidden = false; view('ride');
   const sim = b.name === 'Simulated bike';
   simulated = samples.length ? simulated || sim : sim; // an empty ride takes the new bike's type
   $('status').textContent = 'Connected: ' + b.name;
@@ -100,7 +103,7 @@ function ready(b) {
 }
 
 function lost() {
-  $('connect').hidden = false;
+  $('connect').hidden = false; $('disconnect').hidden = true;
   $('gear').textContent = '–';
   bike = null; running = false; live = {power: 0, cadence: 0};
   $('start').textContent = samples.length ? 'Resume' : 'Start'; $('start').disabled = true;
@@ -110,7 +113,14 @@ function lost() {
 
 $('connect').onclick = async () => {
   try { bike?.stop?.(); ready(await connectAtom(onData, lost, g => $('gear').textContent = g)); }
-  catch (e) { $('status').textContent = 'Could not connect: ' + e.message; }
+  catch (e) { lost(); $('status').textContent = 'Could not connect: ' + e.message; }
+};
+$('disconnect').onclick = () => {
+  const sim = bike?.name === 'Simulated bike';
+  bike?.stop?.();
+  if (sim) reset(); // test data only
+  lost();
+  $('status').textContent = samples.length ? 'Disconnected. Your ride is kept.' : 'Not connected';
 };
 $('fake').onclick = () => { bike?.stop?.(); ready(fakeAtom(onData)); };
 

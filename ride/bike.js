@@ -53,7 +53,9 @@ export async function connectAtom(onData, onDisconnect, onGear) {
     });
     await gears.startNotifications();
   } catch (e) { console.warn('No gear data', e); }
-  return {name: device.name, setGrade: g => send(simCommand(g)),
+  return {name: device.name,
+    stop: () => { device.removeEventListener('gattserverdisconnected', onDisconnect); device.gatt.disconnect(); },
+    setGrade: g => send(simCommand(g)),
     setPower: w => send(Uint8Array.of(0x05, w & 255, w >> 8))};
 }
 
