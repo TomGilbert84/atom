@@ -5,7 +5,23 @@ const warm = [[m(3), 45], [m(3), 55], [m(2), 65], [m(2), 75]];
 const cool = [[m(3), 55], [m(2), 45]];
 const make = (id, type, name, main, bare) => ({id, type, name, steps: bare ? main : [...warm, ...main, ...cool]});
 
+// 30 minutes: 6 to warm up, 21 of work, 3 to cool down.
+const short = (id, type, name, main) =>
+  ({id, type, name, steps: [[m(2), 45], [m(2), 60], [m(2), 72], ...main, [m(3), 50]]});
+
 export const WORKOUTS = [
+  make('rec30b', 'Recovery', 'Cadence play', [[m(5), 45], ...rep(5, [m(2), 55], [m(2), 50]), [m(5), 45]], true),
+  short('end30a', 'Endurance', 'Steady 21', [[m(21), 70]]),
+  short('end30b', 'Endurance', 'Rolling tempo', rep(3, [m(4), 65], [m(3), 80])),
+  short('ss30a', 'Sweet Spot', '2 x 9 min', rep(2, [m(9), 90], [m(1.5), 55])),
+  short('ss30b', 'Sweet Spot', 'Over and back', rep(3, [m(3), 86], [m(2), 94], [m(2), 55])),
+  short('th30a', 'Threshold', '3 x 5 min', rep(3, [m(5), 99], [m(2), 50])),
+  short('th30b', 'Threshold', 'Over-unders', rep(2, ...rep(3, [m(2), 95], [m(1), 106]), [m(1.5), 50])),
+  short('vo30b', 'VO2 Max', '6 x 90 s', rep(6, [90, 118], [m(2), 50])),
+  short('vo30c', 'VO2 Max', '30/30 blast', rep(2, ...rep(9, [30, 125], [30, 50]), [m(1.5), 50])),
+  short('sp30b', 'Sprinting', '10 x 10 s', rep(10, [10, 0], [116, 55])),
+  short('cl30a', 'Climbing', '3 short climbs', rep(3, [m(3), 85], [m(2), 100], [m(2), 50])),
+  short('cl30b', 'Climbing', 'Steepening hill', [...rep(2, [m(3), 78], [m(3), 88], [m(2), 98], [m(1), 115], [m(1.5), 50])]),
   make('rec30', 'Recovery', 'Easy spin', [[m(5), 45], [m(20), 55], [m(5), 45]], true),
   make('rec45', 'Recovery', 'Spin with lifts', [[m(5), 45], ...rep(5, [m(5), 55], [m(2), 50]), [m(5), 45]], true),
   make('end45', 'Endurance', 'Steady base', [[m(30), 68]]),

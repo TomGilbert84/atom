@@ -20,12 +20,16 @@ const load = (k, fallback) => { try { return JSON.parse(stored(k)) ?? fallback; 
 let rides = load('rides', []), simulated = false;
 
 let workout = null, intensity = 100, sentTarget = null;
-for (const type of [...new Set(WORKOUTS.map(w => w.type))]) {
+function addGroup(label, list) {
   const group = document.createElement('optgroup');
-  group.label = type;
-  for (const w of WORKOUTS.filter(x => x.type === type)) group.append(new Option(`${type}: ${w.name} (${duration(w) / 60 | 0} min)`, w.id));
+  group.label = label;
+  for (const w of list) group.append(new Option(`${w.type}: ${w.name} (${Math.round(duration(w) / 60)} min)`, w.id));
   $('workout').append(group);
 }
+const types = ['Recovery', 'Endurance', 'Sweet Spot', 'Threshold', 'VO2 Max', 'Sprinting', 'Climbing'];
+const byType = list => types.flatMap(t => list.filter(w => w.type === t));
+addGroup('About 30 minutes', byType(WORKOUTS.filter(w => duration(w) <= 35 * 60)));
+addGroup('Longer', byType(WORKOUTS.filter(w => duration(w) > 35 * 60)));
 function selectWorkout(id) {
   workout = WORKOUTS.find(w => w.id === id) || null;
   $('workout').value = workout?.id || '';

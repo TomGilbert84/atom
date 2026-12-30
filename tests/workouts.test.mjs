@@ -12,3 +12,7 @@ test('steps change on the boundary', () => {
   assert.equal(duration(w), 90);
 });
 test('targets scale with FTP and intensity', () => { assert.equal(watts(90, 200), 180); assert.equal(watts(90, 200, 105), 189); });
+test('every type has a 30 minute choice', () => {
+  for (const type of new Set(WORKOUTS.map(w => w.type))) assert.ok(WORKOUTS.some(w => w.type === type && duration(w) <= 1900), type);
+});
+test('the short sessions are exactly 30 minutes', () => { for (const w of WORKOUTS.filter(w => /30[abc]$/.test(w.id))) assert.equal(duration(w), 1800, w.id); });
