@@ -35,6 +35,25 @@ select{max-width:100%}
 #chase.close #yeti{animation:stomp .35s infinite alternate}
 @keyframes stomp{to{transform:translateY(-4px)}}
 canvas{display:block;width:100%;height:130px;background:#1b2c3d;border-radius:8px;margin:0 0 6px}
+#world{position:fixed;inset:0;width:100%;height:100%;height:100dvh;z-index:-1;margin:0;border-radius:0}
+#hud{display:none}
+.world nav{margin-bottom:4px}
+.world #status{background:#0f1a24b0;border-radius:6px;padding:2px 6px}
+.world #rideView{display:flex;flex-direction:column;height:calc(100dvh - 68px)}
+.world .grid{grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:4px}
+.world #erg .grid{grid-template-columns:repeat(2,1fr)}
+.world .grid div{background:#0f1a24b8;font-size:11px;padding:2px}
+.world .grid b{font-size:26px}
+.world #hud{display:flex;flex:1;min-height:80px;justify-content:space-between;align-items:flex-start}
+#map{width:96px;height:96px;flex:none;margin:0;background:#0f1a24a0}
+#mirrorBox{width:150px;text-align:center;font-size:12px;font-weight:600}
+#mirror{height:92px;border:3px solid #eef;border-radius:8px}
+#chaseText2{margin:2px 0 0;background:#0f1a24c0;border-radius:6px;padding:2px}
+#mirrorBox.close #mirror{border-color:#f33}
+#mirrorBox.close #chaseText2{background:#8a1b28}
+.world #chase{display:none}
+.world #profile{flex:none;height:44px;min-height:0;opacity:.85}
+.world #ergButtons,.world #intensity{text-shadow:0 0 4px #000}
 progress{width:100%;height:18px}
 #status{font-size:13px}
 @media (orientation:landscape){
@@ -47,6 +66,14 @@ progress{width:100%;height:18px}
   #track{flex:1;height:34px}
   #track svg{height:34px}
   .grid b{font-size:clamp(26px,6vw,56px)}
+  .world #rideView{height:calc(100dvh - 68px)}
+  .world #erg .grid{grid-template-columns:repeat(4,1fr)}
+  .world #metrics{grid-template-columns:repeat(7,1fr)}
+  .world .grid b{font-size:24px}
+  .world #profile{height:30px}
+  .world button{padding:6px 10px}
+  .world.going nav{display:none}
+  .world.going #rideView{height:calc(100dvh - 20px)}
 }
 </style>
 </head>
@@ -66,6 +93,7 @@ progress{width:100%;height:18px}
   <h3>Settings</h3>
   <div class="row"><label>FTP W <input id="ftp" type="number" inputmode="numeric" value="265"></label><label>Your weight kg <input id="weight" type="number" inputmode="decimal" value="80"></label></div>
   <div class="row"><label>Weekly target km <input id="goal" type="number" inputmode="numeric" value="100"></label><label>Hill feel <select id="feel"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label></div>
+  <div class="row"><label>Ride view <select id="view"><option value="3d">Alpine 3D</option><option value="numbers">Numbers only</option></select></label></div>
   <div class="row"><label>Yeti chase <select id="chaser"><option value="off">Off</option><option value="easy">Easy</option><option value="steady">Steady</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label></div>
   <p class="row"><button id="backup">Back up my rides</button><button id="restore">Restore backup</button><input id="restoreFile" type="file" accept=".json,application/json" hidden></p>
   <p><small>Your streak and totals live on this phone only. Save a backup now and then.</small></p>
@@ -73,6 +101,7 @@ progress{width:100%;height:18px}
   <p><small>For testing. Simulated rides don't count towards your totals.</small></p>
 </main>
 
+<canvas id="world" hidden></canvas>
 <main id="rideView" hidden>
   <div id="erg" hidden>
     <div class="grid" id="ergGrid"><div>Target<b id="target">-</b></div><div>Interval left<b id="left">-</b></div><div>Next<b id="next">-</b></div><div>Total left<b id="total">-</b></div></div>
@@ -81,6 +110,10 @@ progress{width:100%;height:18px}
     <div>Power W<b id="power">0</b></div><div>Cadence<b id="cadence">0</b></div><div>km/h<b id="speed">0.0</b></div>
     <div>km<b id="distance">0.00</b></div><div>Time<b id="time">0:00</b></div><div>Gradient<b id="grade">0%</b></div>
     <div>Gear<b id="gear">–</b></div>
+  </div>
+  <div id="hud">
+    <canvas id="map" width="192" height="192"></canvas>
+    <div id="mirrorBox"><div id="mirror"></div><p id="chaseText2"></p></div>
   </div>
   <div id="chase" hidden>
     <p id="chaseText"></p>

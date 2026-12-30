@@ -1,5 +1,6 @@
 import {stepSpeed} from './physics.js';
 import {gradeAt, heightAt, LENGTH} from './route.js';
+import {pointAt} from './track.js';
 import {encodeRide} from './fit.js';
 import {connectAtom, fakeAtom} from './bike.js';
 import {WORKOUTS, duration, stepAt, watts} from './workouts.js';
@@ -23,6 +24,8 @@ let rides = load('rides', []), simulated = false;
 let chase = newChase();
 $('chaser').value = stored('chaser') || 'steady';
 $('chaser').onchange = () => stored('chaser', $('chaser').value);
+$('view').value = stored('view') || '3d';
+$('view').onchange = () => stored('view', $('view').value);
 
 let workout = null, intensity = 100, sentTarget = null;
 function addGroup(label, list) {
@@ -49,15 +52,61 @@ $('ftp').value = stored('ftp') || 265;
 $('ftp').onchange = () => stored('ftp', $('ftp').value);
 const clock = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
 
+let world = null, loading = false, wantWorld = false, shown = 0, shownGap = null, lastFrame = 0;
 function view(name) {
   for (const v of ['home', 'ride']) {
     $(v + 'View').hidden = v !== name;
     $('tab' + v[0].toUpperCase() + v.slice(1)).setAttribute('aria-pressed', v === name);
   }
+  showWorld(name === 'ride' && $('view').value === '3d');
 }
 $('tabHome').onclick = () => view('home');
 $('tabRide').onclick = $('go').onclick = () => view('ride');
 view('home');
+
+// The 3D world is only loaded when wanted. If the phone can't draw it, the numbers screen still works.
+function showWorld(on) {
+  wantWorld = on;
+  const ok = on && !!world;
+  document.body.classList.toggle('world', ok);
+  $('world').hidden = !ok;
+  if (!on || world || loading) return;
+  loading = true;
+  import('./world.js').then(m => { world = m.createWorld($('world')); showWorld(wantWorld); requestAnimationFrame(frame); })
+    .catch(e => { console.warn(e); $('status').textContent = '3D view not available on this phone'; })
+    .finally(() => loading = false);
+}
+
+const trackOutline = [];
+function drawMap(gap) {
+  const c = $('map'), x = c.getContext('2d');
+  const at = d => { const p = pointAt(d); return [c.width / 2 + p.x * mapScale, c.height / 2 + p.z * mapScale]; };
+  if (!trackOutline.length) for (let d = 0; d <= LENGTH; d += 40) trackOutline.push(pointAt(d));
+  const mapScale = (c.width / 2 - 14) / Math.max(...trackOutline.map(p => Math.max(Math.abs(p.x), Math.abs(p.z))));
+  x.clearRect(0, 0, c.width, c.height);
+  x.beginPath();
+  trackOutline.forEach(p => x.lineTo(c.width / 2 + p.x * mapScale, c.height / 2 + p.z * mapScale));
+  x.strokeStyle = '#fff'; x.lineWidth = 5; x.stroke();
+  const dot = (d, color) => { x.beginPath(); x.arc(...at(d), 10, 0, 7); x.fillStyle = color; x.fill(); x.lineWidth = 3; x.strokeStyle = '#111'; x.stroke(); };
+  if (gap !== null) dot(distance - gap, '#7fc4ff');
+  dot(distance, '#f60');
+}
+
+// 30 frames a second is smooth enough and keeps the phone cooler.
+function frame(now) {
+  requestAnimationFrame(frame);
+  if ($('world').hidden || document.hidden || now - lastFrame < 32) return;
+  const dt = Math.min((now - lastFrame) / 1000, 0.1);
+  lastFrame = now;
+  // Glide between the 4-a-second ride updates.
+  if (Math.abs(distance - shown) > 20) shown = distance;
+  else shown += (running ? speed * dt : 0) + (distance - shown) * Math.min(1, dt * 2);
+  const gap = $('chaser').value === 'off' ? null : chase.gap;
+  shownGap = gap === null ? null : shownGap === null ? gap : shownGap + (gap - shownGap) * Math.min(1, dt * 4);
+  const r = $('mirror').getBoundingClientRect();
+  world.render({distance: shown, speed: running ? speed : 0, cadence: live.cadence, gap: shownGap, dt,
+    inset: gap === null ? null : {x: r.x + 3, y: r.y + 3, w: r.width - 6, h: r.height - 6}});
+}
 
 function autosave() { stored('current', JSON.stringify({samples, distance, simulated, workout: workout?.id, intensity, chase})); }
 
@@ -208,10 +257,14 @@ function drawWorkout(c, x) {
 function drawChase() {
   const on = $('chaser').value !== 'off';
   $('chase').hidden = !on;
+  $('mirrorBox').style.visibility = on ? 'visible' : 'hidden';
   if (!on) return;
   const justCaught = chase.caught && chase.wait > 0;
   $('chaseText').textContent = justCaught ? 'Caught! Get pedalling' : `Yeti ${Math.ceil(chase.gap)} m behind` + (chase.caught ? ` · caught ${chase.caught}` : '');
-  $('chase').classList.toggle('close', running && (justCaught || chase.gap < 20));
+  const close = running && (justCaught || chase.gap < 20);
+  $('chase').classList.toggle('close', close);
+  $('mirrorBox').classList.toggle('close', close);
+  $('chaseText2').textContent = $('chaseText').textContent;
   // Far left when he's well back, touching the bike when he's on you.
   $('yeti').style.left = `calc((100% - 66px) * ${1 - chase.gap / MAX_GAP})`;
 }
@@ -275,6 +328,8 @@ setInterval(() => {
   $('grade').textContent = grade + '%';
   draw();
   drawChase();
+  document.body.classList.toggle('going', running);
+  if (!$('world').hidden) drawMap($('chaser').value === 'off' ? null : chase.gap);
 }, 250);
 
 // Save when the screen locks or you switch apps.

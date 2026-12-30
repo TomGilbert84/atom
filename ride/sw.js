@@ -1,6 +1,7 @@
 // Network first, so updates arrive; the saved copy is only used offline.
 const CACHE = 'atom-ride';
 const FILES = ['./', 'index.html', 'app.js', 'backup.js', 'bike.js', 'chase.js', 'fit.js', 'gear.js', 'physics.js', 'route.js',
+  'track.js', 'world.js', 'vendor/three.js',
   'stats.js', 'workouts.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
