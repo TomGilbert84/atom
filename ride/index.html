@@ -25,6 +25,15 @@ select{max-width:100%}
 .grid strong{display:block;font-size:18px}
 #target{color:#fc3}
 #ergGrid{grid-template-columns:repeat(2,1fr)}
+#chase{background:#1b2c3d;border-radius:8px;margin:0 0 6px;padding:2px 8px}
+#chase p{margin:0;font-size:14px;text-align:center;font-weight:600}
+#track{position:relative;height:40px;border-bottom:3px solid #dfeaf5}
+#track svg{position:absolute;bottom:0;width:36px;height:40px}
+#yeti{transition:left .5s linear}
+#track span{position:absolute;right:0;bottom:0;font-size:28px;transform:scaleX(-1)}
+#chase.close{background:#6a1620}
+#chase.close #yeti{animation:stomp .35s infinite alternate}
+@keyframes stomp{to{transform:translateY(-4px)}}
 canvas{display:block;width:100%;height:130px;background:#1b2c3d;border-radius:8px;margin:0 0 6px}
 progress{width:100%;height:18px}
 #status{font-size:13px}
@@ -32,7 +41,11 @@ progress{width:100%;height:18px}
   #rideView{display:flex;flex-direction:column;height:calc(100dvh - 68px)}
   #metrics{grid-template-columns:repeat(7,1fr)}
   #ergGrid{grid-template-columns:repeat(4,1fr)}
-  canvas{flex:1;min-height:60px;height:0}
+  canvas{flex:1;min-height:36px;height:0}
+  #chase{display:flex;gap:10px;align-items:center}
+  #chase p{width:190px;flex:none}
+  #track{flex:1;height:34px}
+  #track svg{height:34px}
   .grid b{font-size:clamp(26px,6vw,56px)}
 }
 </style>
@@ -53,6 +66,7 @@ progress{width:100%;height:18px}
   <h3>Settings</h3>
   <div class="row"><label>FTP W <input id="ftp" type="number" inputmode="numeric" value="265"></label><label>Your weight kg <input id="weight" type="number" inputmode="decimal" value="80"></label></div>
   <div class="row"><label>Weekly target km <input id="goal" type="number" inputmode="numeric" value="100"></label><label>Hill feel <select id="feel"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label></div>
+  <div class="row"><label>Yeti chase <select id="chaser"><option value="off">Off</option><option value="easy">Easy</option><option value="steady">Steady</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label></div>
   <p><button id="fake">Simulated bike</button></p>
   <p><small>For testing. Simulated rides don't count towards your totals.</small></p>
 </main>
@@ -65,6 +79,20 @@ progress{width:100%;height:18px}
     <div>Power W<b id="power">0</b></div><div>Cadence<b id="cadence">0</b></div><div>km/h<b id="speed">0.0</b></div>
     <div>km<b id="distance">0.00</b></div><div>Time<b id="time">0:00</b></div><div>Gradient<b id="grade">0%</b></div>
     <div>Gear<b id="gear">–</b></div>
+  </div>
+  <div id="chase" hidden>
+    <p id="chaseText"></p>
+    <div id="track">
+      <svg id="yeti" viewBox="0 0 36 40" aria-label="Yeti">
+        <g fill="#eef6ff" stroke="#9fb6cc" stroke-width="1">
+          <path d="M9 39 8 28 3 30 1 22 8 14 10 6 18 1 26 6 28 14 35 22 33 30 28 28 27 39 21 39 18 32 15 39Z"/>
+        </g>
+        <path d="M12 8h12l1 7-7 4-7-4Z" fill="#7fa6c9"/>
+        <path d="M14 11h3M19 11h3" stroke="#111" stroke-width="2.5"/>
+        <path d="M14 15h8" stroke="#111" stroke-width="1.5"/>
+      </svg>
+      <span>🚴</span>
+    </div>
   </div>
   <canvas id="profile" width="800" height="220"></canvas>
   <div class="row">

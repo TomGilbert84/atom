@@ -4,6 +4,7 @@ import {encodeRide} from './fit.js';
 import {connectAtom, fakeAtom} from './bike.js';
 import {WORKOUTS, duration, stepAt, watts} from './workouts.js';
 import {totals, summarise, WEEK_GOAL_KM} from './stats.js';
+import {newChase, stepChase, yetiWatts, MAX_GAP} from './chase.js';
 
 const $ = id => document.getElementById(id);
 const BIKE_KG = 8;
@@ -18,6 +19,9 @@ $('feel').onchange = () => { stored('feel', $('feel').value); sentGrade = null; 
 
 const load = (k, fallback) => { try { return JSON.parse(stored(k)) ?? fallback; } catch { return fallback; } };
 let rides = load('rides', []), simulated = false;
+let chase = newChase();
+$('chaser').value = stored('chaser') || 'steady';
+$('chaser').onchange = () => stored('chaser', $('chaser').value);
 
 let workout = null, intensity = 100, sentTarget = null;
 function addGroup(label, list) {
@@ -54,7 +58,7 @@ $('tabHome').onclick = () => view('home');
 $('tabRide').onclick = $('go').onclick = () => view('ride');
 view('home');
 
-function autosave() { stored('current', JSON.stringify({samples, distance, simulated, workout: workout?.id, intensity})); }
+function autosave() { stored('current', JSON.stringify({samples, distance, simulated, workout: workout?.id, intensity, chase})); }
 
 function showStats() {
   const t = totals(rides, Date.now());
@@ -73,6 +77,7 @@ $('goal').value = stored('goal') || WEEK_GOAL_KM;
 const saved = load('current', null);
 if (saved?.samples?.length) {
   ({samples, distance, simulated} = saved);
+  chase = saved.chase || chase;
   selectWorkout(saved.workout); changeIntensity((saved.intensity || 100) - 100);
   $('workout').disabled = true;
   view('ride');
@@ -145,6 +150,7 @@ function reset() {
   stored('current', 'null');
   $('workout').disabled = false; sentTarget = null;
   intensity = 100; changeIntensity(0);
+  chase = newChase();
   $('start').textContent = 'Start';
   $('finish').disabled = $('discard').disabled = true;
   showStats();
@@ -155,8 +161,10 @@ $('finish').onclick = () => {
   download(samples);
   stored('last', JSON.stringify(samples));
   if (!simulated) { rides.push(summarise(samples)); stored('rides', JSON.stringify(rides)); }
+  const caught = $('chaser').value === 'off' ? null : chase.caught;
   reset();
   view('home');
+  if (caught !== null) $('status').textContent = caught ? `Ride saved. The yeti caught you ${caught} time${caught > 1 ? 's' : ''}.` : 'Ride saved. The yeti never caught you.';
 };
 $('discard').onclick = () => { if (confirm('Discard this ride? It cannot be undone.')) reset(); };
 $('again').onclick = () => download(load('last', []));
@@ -173,6 +181,17 @@ function drawWorkout(c, x) {
   }
   x.fillStyle = '#fff';
   x.fillRect(Math.min(samples.length / total, 1) * c.width - 2, 0, 4, c.height);
+}
+
+function drawChase() {
+  const on = $('chaser').value !== 'off';
+  $('chase').hidden = !on;
+  if (!on) return;
+  const justCaught = chase.caught && chase.wait > 0;
+  $('chaseText').textContent = justCaught ? 'Caught! Get pedalling' : `Yeti ${Math.ceil(chase.gap)} m behind` + (chase.caught ? ` · caught ${chase.caught}` : '');
+  $('chase').classList.toggle('close', running && (justCaught || chase.gap < 20));
+  // Far left when he's well back, touching the bike when he's on you.
+  $('yeti').style.left = `calc((100% - 66px) * ${1 - chase.gap / MAX_GAP})`;
 }
 
 function draw() {
@@ -193,10 +212,11 @@ setInterval(() => {
   const now = Date.now();
   if (now - lastData > 3000) live = {power: 0, cadence: 0};
   const grade = workout ? 0 : gradeAt(distance);
+  let target = 0;
   const step = workout && stepAt(workout, samples.length);
   if (step) {
     const ftp = Number($('ftp').value) || 200;
-    const target = step.pct ? watts(step.pct, ftp, intensity) : 0;
+    target = step.pct ? watts(step.pct, ftp, intensity) : 0;
     if (bike && target !== sentTarget) {
       if (target) bike.setPower(target); else bike.setGrade(0);
       sentTarget = target;
@@ -211,6 +231,12 @@ setInterval(() => {
     lastTick = now;
     speed = stepSpeed(speed, live.power, grade, Number($('weight').value || 80) + BIKE_KG, dt);
     distance += speed * dt;
+    const level = $('chaser').value;
+    if (level !== 'off') {
+      const caught = stepChase(chase, {riderSpeed: speed, power: live.power, grade, dt,
+        watts: yetiWatts(level, Number($('ftp').value) || 200, target), mass: Number($('weight').value || 80) + BIKE_KG});
+      if (caught) navigator.vibrate?.([300, 100, 300]);
+    }
     if (now - lastRecord >= 1000) {
       lastRecord = now;
       samples.push({time: now, distance, speed, power: live.power, cadence: live.cadence, height: workout ? 0 : heightAt(distance)});
@@ -226,6 +252,7 @@ setInterval(() => {
   $('time').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   $('grade').textContent = grade + '%';
   draw();
+  drawChase();
 }, 250);
 
 // Save when the screen locks or you switch apps.
