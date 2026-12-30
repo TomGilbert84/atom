@@ -4,7 +4,7 @@ export const BASELINE = {
   km: 13404, hours: 460, elevation: 94987,
 };
 export const MIN_STREAK_KM = 2;      // same minimum ride as Zwift
-export const WEEK_GOAL_KM = 100;
+export const WEEK_GOAL_KM = 100;    // default, editable in the app
 
 export function weekKey(time) {
   const d = new Date(time);

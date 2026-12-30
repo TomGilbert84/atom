@@ -36,7 +36,7 @@ const changeIntensity = by => { intensity = Math.min(150, Math.max(50, intensity
 $('workout').onchange = () => selectWorkout($('workout').value);
 $('easier').onclick = () => changeIntensity(-5);
 $('harder').onclick = () => changeIntensity(5);
-$('ftp').value = stored('ftp') || 200;
+$('ftp').value = stored('ftp') || 265;
 $('ftp').onchange = () => stored('ftp', $('ftp').value);
 const clock = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
 
@@ -45,13 +45,17 @@ function autosave() { stored('current', JSON.stringify({samples, distance, simul
 function showStats() {
   const t = totals(rides, Date.now());
   $('streak').textContent = t.streak;
-  $('week').textContent = t.weekKm.toFixed(1) + ' / ' + WEEK_GOAL_KM + ' km';
+  const goal = Number($('goal').value) || WEEK_GOAL_KM, togo = goal - t.weekKm;
+  $('week').textContent = t.weekKm.toFixed(1) + ' / ' + goal + ' km';
+  $('weekBar').max = goal; $('weekBar').value = t.weekKm;
+  $('togo').textContent = togo > 0 ? togo.toFixed(1) + ' km to go by Sunday' : 'Weekly target done';
   $('totalKm').textContent = Math.floor(t.km).toLocaleString('en-GB') + ' km';
   $('totalTime').textContent = Math.floor(t.hours / 24) + 'd ' + Math.floor(t.hours % 24) + 'h';
   $('totalClimb').textContent = Math.floor(t.elevation).toLocaleString('en-GB') + ' m';
   $('again').hidden = !load('last', null);
 }
 
+$('goal').value = stored('goal') || WEEK_GOAL_KM;
 const saved = load('current', null);
 if (saved?.samples?.length) {
   ({samples, distance, simulated} = saved);
@@ -63,6 +67,7 @@ if (saved?.samples?.length) {
 }
 showStats();
 
+$('goal').onchange = () => { stored('goal', $('goal').value); showStats(); };
 function onData(d) {
   if (d.power !== undefined) live.power = Math.max(0, d.power);
   if (d.cadence !== undefined) live.cadence = d.cadence;
