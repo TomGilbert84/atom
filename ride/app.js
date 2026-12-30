@@ -202,6 +202,7 @@ setInterval(() => {
       sentTarget = target;
     }
     $('target').textContent = target ? target + ' W' : 'SPRINT';
+    $('total').textContent = clock(Math.max(0, duration(workout) - samples.length));
     $('left').textContent = step.done ? 'Done' : clock(Math.ceil(step.left));
     $('next').textContent = step.next === undefined ? '-' : step.next ? watts(step.next, ftp, intensity) + ' W' : 'SPRINT';
   } else if (bike && grade !== sentGrade) { bike.setGrade(grade * $('feel').value / 100); sentGrade = grade; }

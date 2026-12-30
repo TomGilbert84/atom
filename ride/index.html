@@ -24,12 +24,14 @@ select{max-width:100%}
 .grid b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
 .grid strong{display:block;font-size:18px}
 #target{color:#fc3}
+#ergGrid{grid-template-columns:repeat(2,1fr)}
 canvas{display:block;width:100%;height:130px;background:#1b2c3d;border-radius:8px;margin:0 0 6px}
 progress{width:100%;height:18px}
 #status{font-size:13px}
 @media (orientation:landscape){
   #rideView{display:flex;flex-direction:column;height:calc(100dvh - 68px)}
   #metrics{grid-template-columns:repeat(7,1fr)}
+  #ergGrid{grid-template-columns:repeat(4,1fr)}
   canvas{flex:1;min-height:60px;height:0}
   .grid b{font-size:clamp(26px,6vw,56px)}
 }
@@ -57,7 +59,7 @@ progress{width:100%;height:18px}
 
 <main id="rideView" hidden>
   <div id="erg" hidden>
-    <div class="grid"><div>Target<b id="target">-</b></div><div>Interval left<b id="left">-</b></div><div>Next<b id="next">-</b></div></div>
+    <div class="grid" id="ergGrid"><div>Target<b id="target">-</b></div><div>Interval left<b id="left">-</b></div><div>Next<b id="next">-</b></div><div>Total left<b id="total">-</b></div></div>
   </div>
   <div class="grid" id="metrics">
     <div>Power W<b id="power">0</b></div><div>Cadence<b id="cadence">0</b></div><div>km/h<b id="speed">0.0</b></div>
