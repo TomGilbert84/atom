@@ -108,7 +108,7 @@ async function connect() {
   try {
     device = await navigator.bluetooth.requestDevice({
       filters: [{services: [0x1826]}, {namePrefix: 'Wattbike'}],
-      optionalServices: [0x1826, 0x180a]
+      optionalServices: [0x1826, 0x180a, 'b4cc1223-bc02-4cae-adb9-1217ad2860d1']
     });
     device.addEventListener('gattserverdisconnected', () => {
       $('status').textContent = 'Disconnected. Tap Connect.';
@@ -136,6 +136,17 @@ async function connect() {
       } catch (err) { log('Bad data ' + hex(v) + ' ' + err.message); }
     });
     await data.startNotifications();
+
+    try {
+      const wb = await server.getPrimaryService('b4cc1223-bc02-4cae-adb9-1217ad2860d1');
+      const gears = await wb.getCharacteristic('b4cc1224-bc02-4cae-adb9-1217ad2860d1');
+      gears.addEventListener('characteristicvaluechanged', e => {
+        const v = e.target.value, cmd = v.byteLength > 2 && v.getUint8(2);
+        if (cmd === 0xb6 || cmd === 0xc9) log((cmd === 0xb6 ? 'GEAR ' : 'BUTTON ') + hex(v));
+      });
+      await gears.startNotifications();
+      log('Listening for gears and buttons');
+    } catch (e) { log('Gear service unavailable: ' + e.message); }
 
     control = await ftms.getCharacteristic(0x2ad9);
     control.addEventListener('characteristicvaluechanged', onControlReply);

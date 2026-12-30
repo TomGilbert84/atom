@@ -12,6 +12,8 @@ let running = false, speed = 0, distance = 0, samples = [], lastTick = 0, lastRe
 const stored = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 $('weight').value = stored('weight') || 80;
 $('weight').onchange = () => stored('weight', $('weight').value);
+$('feel').value = stored('feel') || 50;
+$('feel').onchange = () => { stored('feel', $('feel').value); sentGrade = null; };
 
 const load = (k, fallback) => { try { return JSON.parse(stored(k)) ?? fallback; } catch { return fallback; } };
 let rides = load('rides', []), simulated = false;
@@ -53,6 +55,7 @@ function ready(b) {
 }
 
 function lost() {
+  $('gear').textContent = '–';
   bike = null; running = false; live = {power: 0, cadence: 0};
   $('start').textContent = samples.length ? 'Resume' : 'Start'; $('start').disabled = true;
   autosave();
@@ -60,7 +63,7 @@ function lost() {
 }
 
 $('connect').onclick = async () => {
-  try { bike?.stop?.(); ready(await connectAtom(onData, lost)); }
+  try { bike?.stop?.(); ready(await connectAtom(onData, lost, g => $('gear').textContent = g)); }
   catch (e) { $('status').textContent = 'Could not connect: ' + e.message; }
 };
 $('fake').onclick = () => { bike?.stop?.(); ready(fakeAtom(onData)); };
@@ -115,7 +118,7 @@ setInterval(() => {
   const now = Date.now();
   if (now - lastData > 3000) live = {power: 0, cadence: 0};
   const grade = gradeAt(distance);
-  if (bike && grade !== sentGrade) { bike.setGrade(grade); sentGrade = grade; }
+  if (bike && grade !== sentGrade) { bike.setGrade(grade * $('feel').value / 100); sentGrade = grade; }
   if (running) {
     const dt = Math.min((now - lastTick) / 1000, 2);
     lastTick = now;

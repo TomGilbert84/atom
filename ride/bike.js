@@ -1,3 +1,5 @@
+import {WB_SERVICE, WB_NOTIFY, parseGear} from './gear.js';
+
 export function parseBikeData(dv) {
   const flags = dv.getUint16(0, true);
   const out = {};
@@ -27,12 +29,13 @@ export function simCommand(gradePct) {
   return dv;
 }
 
-export async function connectAtom(onData, onDisconnect) {
+export async function connectAtom(onData, onDisconnect, onGear) {
   if (!navigator.bluetooth) throw new Error('Use Chrome on Android over HTTPS');
   const device = await navigator.bluetooth.requestDevice({
-    filters: [{services: [0x1826]}, {namePrefix: 'Wattbike'}], optionalServices: [0x1826]});
+    filters: [{services: [0x1826]}, {namePrefix: 'Wattbike'}], optionalServices: [0x1826, WB_SERVICE]});
   device.addEventListener('gattserverdisconnected', onDisconnect);
-  const ftms = await (await device.gatt.connect()).getPrimaryService(0x1826);
+  const server = await device.gatt.connect();
+  const ftms = await server.getPrimaryService(0x1826);
   const data = await ftms.getCharacteristic(0x2ad2);
   data.addEventListener('characteristicvaluechanged', e => onData(parseBikeData(e.target.value)));
   await data.startNotifications();
@@ -42,6 +45,14 @@ export async function connectAtom(onData, onDisconnect) {
   const send = bytes => (queue = queue.then(() => control.writeValueWithResponse(bytes)).catch(console.warn));
   await send(Uint8Array.of(0x00));
   await send(Uint8Array.of(0x07));
+  try { // the gear display is optional: the ride works without it
+    const gears = await (await server.getPrimaryService(WB_SERVICE)).getCharacteristic(WB_NOTIFY);
+    gears.addEventListener('characteristicvaluechanged', e => {
+      const gear = parseGear(e.target.value);
+      if (gear) onGear(gear);
+    });
+    await gears.startNotifications();
+  } catch (e) { console.warn('No gear data', e); }
   return {name: device.name, setGrade: g => send(simCommand(g))};
 }
 

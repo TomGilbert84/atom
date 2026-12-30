@@ -1,5 +1,5 @@
 // Alpine loop: [length in metres, gradient %]. Heights sum to zero.
-export const SEGMENTS = [[500,0],[600,3],[400,6],[300,1],[900,-5],[400,0],[300,5],[500,-3],[400,0]];
+export const SEGMENTS = [[500,0],[600,3],[400,6],[300,1],[900,-5],[400,0],[300,5],[500,-3],[200,16],[400,-8],[400,0]];
 export const LENGTH = SEGMENTS.reduce((s, [len]) => s + len, 0);
 
 export function gradeAt(distance) {
