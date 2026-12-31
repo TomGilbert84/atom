@@ -6,7 +6,7 @@ import {connectAtom, fakeAtom} from './bike.js';
 import {WORKOUTS, duration, stepAt, watts} from './workouts.js';
 import {makeBackup, readBackup, SETTINGS} from './backup.js';
 import {totals, summarise, WEEK_GOAL_KM} from './stats.js';
-import {newChase, stepChase, yetiWatts, MAX_GAP} from './chase.js';
+import {newChase, stepChase, yetiWatts, chaseLabel, MAX_GAP} from './chase.js';
 
 const $ = id => document.getElementById(id);
 const BIKE_KG = 8;
@@ -260,7 +260,7 @@ function drawChase() {
   $('mirrorBox').style.visibility = on ? 'visible' : 'hidden';
   if (!on) return;
   const justCaught = chase.caught && chase.wait > 0;
-  $('chaseText').textContent = justCaught ? 'Caught! Get pedalling' : `Yeti ${Math.ceil(chase.gap)} m behind` + (chase.caught ? ` · caught ${chase.caught}` : '');
+  $('chaseText').textContent = chaseLabel(chase);
   const close = running && (justCaught || chase.gap < 20);
   $('chase').classList.toggle('close', close);
   $('mirrorBox').classList.toggle('close', close);

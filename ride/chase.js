@@ -22,3 +22,12 @@ export function stepChase(c, {riderSpeed, power, watts, grade, mass, dt}) {
   Object.assign(c, {gap: START_GAP, wait: REST, caught: c.caught + 1, stopped: power === 0});
   return true;
 }
+
+// Always says how far back he is; after a catch, adds when he sets off again.
+export function chaseLabel(c) {
+  const far = `Yeti ${Math.ceil(c.gap)} m behind`;
+  if (!c.caught) return far;
+  if (c.stopped) return `${far}\nCaught! Pedal to restart`;
+  if (c.wait > 0) return `${far}\nCaught! He moves in ${Math.ceil(c.wait)} s`;
+  return `${far} · caught ${c.caught}`;
+}
