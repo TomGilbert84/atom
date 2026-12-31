@@ -57,6 +57,7 @@ Worth adding: browser tests (Playwright) using the Simulated bike, and a FIT che
 |---|---|
 | Connect, live data, gradient control (test page) | Passed on the bike |
 | Gear frames (test page) | Passed on the bike |
+| Gear display in the ride app (B4) | Passed on the bike |
 | Garmin import of an app FIT file | Passed |
 | 3D view on the phone | Looked good on a short first try |
 | Workout resistance (B5), drop and reconnect (B6), long ride (B8) | Not confirmed |

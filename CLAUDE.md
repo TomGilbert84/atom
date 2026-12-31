@@ -44,7 +44,6 @@ Atom Ride is a personal Zwift-style app for one rider's Wattbike Atom (version o
 ## Known issues
 
 - **The ride clock runs slow.** `app.js` records a sample when at least 1000 ms have passed, checked every 250 ms, then restarts the count from that moment. Late ticks add up: 1:55 shown after 120 s in headless Chrome. Workout intervals and the FIT timer use the sample count, so they are affected too.
-- Gear display inside the ride app has not been separately confirmed on the bike.
 - Performance and battery on long 3D rides are untested.
 
 ## To do
