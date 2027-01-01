@@ -1,4 +1,5 @@
 import {stepSpeed} from './physics.js';
+import {newClock, tick} from './clock.js';
 import {gradeAt, heightAt, LENGTH} from './route.js';
 import {pointAt} from './track.js';
 import {encodeRide} from './fit.js';
@@ -11,7 +12,7 @@ import {newChase, stepChase, yetiWatts, chaseLabel, MAX_GAP} from './chase.js';
 const $ = id => document.getElementById(id);
 const BIKE_KG = 8;
 let bike = null, live = {power: 0, cadence: 0}, lastData = 0;
-let running = false, speed = 0, distance = 0, samples = [], lastTick = 0, lastRecord = 0, sentGrade = null;
+let running = false, speed = 0, distance = 0, samples = [], lastTick = 0, rideClock = newClock(0), sentGrade = null;
 
 const stored = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 $('weight').value = stored('weight') || 80;
@@ -177,12 +178,17 @@ $('disconnect').onclick = () => {
   lost();
   $('status').textContent = samples.length ? 'Disconnected. Your ride is kept.' : 'Not connected';
 };
-$('fake').onclick = () => { bike?.stop?.(); ready(fakeAtom(onData)); };
+$('fake').onclick = () => {
+  // Disconnecting the simulated bike clears its ride, so it must never take over a real one.
+  if (samples.length && !simulated) { $('status').textContent = 'Finish or discard your ride before using the simulated bike.'; return; }
+  bike?.stop?.(); ready(fakeAtom(onData));
+};
 
 $('start').onclick = () => {
   running = !running;
   $('workout').disabled = true;
   lastTick = Date.now();
+  rideClock = newClock(lastTick);
   $('start').textContent = running ? 'Pause' : 'Resume';
   if (samples.length) autosave();
 };
@@ -312,9 +318,9 @@ setInterval(() => {
         watts: yetiWatts(level, Number($('ftp').value) || 200, target), mass: Number($('weight').value || 80) + BIKE_KG});
       if (caught) navigator.vibrate?.([300, 100, 300]);
     }
-    if (now - lastRecord >= 1000) {
-      lastRecord = now;
-      samples.push({time: now, distance, speed, power: live.power, cadence: live.cadence, height: workout ? 0 : heightAt(distance)});
+    const at = tick(rideClock, now);
+    if (at !== null) {
+      samples.push({time: at, distance, speed, power: live.power, cadence: live.cadence, height: workout ? 0 : heightAt(distance)});
       $('finish').disabled = $('discard').disabled = false;
       if (samples.length % 5 === 0) autosave();
     }

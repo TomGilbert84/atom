@@ -18,7 +18,7 @@ Atom Ride is a personal Zwift-style app for one rider's Wattbike Atom (version o
 | `ride/index.html`, `ride/app.js` | Screens, ride loop (every 250 ms), 3D render loop, storage |
 | `ride/bike.js` | Bluetooth connection, FTMS decoding and commands, simulated bike |
 | `ride/gear.js` | Wattbike's own service for the gear number |
-| `ride/physics.js`, `route.js`, `track.js` | Speed from power, gradients, loop shape |
+| `ride/physics.js`, `route.js`, `track.js`, `clock.js` | Speed from power, gradients, loop shape, one-per-second timing |
 | `ride/workouts.js`, `chase.js` | Workouts, yeti |
 | `ride/stats.js` | Streak, totals, starting figures brought from Zwift |
 | `ride/fit.js`, `backup.js` | FIT writer, backup file |
@@ -43,7 +43,6 @@ Atom Ride is a personal Zwift-style app for one rider's Wattbike Atom (version o
 
 ## Known issues
 
-- **The ride clock runs slow.** `app.js` records a sample when at least 1000 ms have passed, checked every 250 ms, then restarts the count from that moment. Late ticks add up: 1:55 shown after 120 s in headless Chrome. Workout intervals and the FIT timer use the sample count, so they are affected too.
 - Performance and battery on long 3D rides are untested.
 
 ## To do

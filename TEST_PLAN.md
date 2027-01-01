@@ -24,7 +24,7 @@ Worth adding: browser tests (Playwright) using the Simulated bike, and a FIT che
 | ID | Steps | Expected |
 |---|---|---|
 | S1 | Open the app, tap Simulated bike, Start | Power 180, cadence 85, speed and distance rise |
-| S2 | Ride 60 s by a stopwatch | App time matches (**currently runs slow, see CLAUDE.md**) |
+| S2 | Ride 60 s by a stopwatch | App time matches to within a second or two |
 | S3 | Pick a workout, Start | Target, Interval left, Next and Total left update; -5% and +5% change the target |
 | S4 | Finish, confirm | FIT file downloads; totals and streak unchanged (simulated) |
 | S5 | Start, reload the page mid-ride | Ride is restored with the same time and distance |
@@ -35,6 +35,7 @@ Worth adding: browser tests (Playwright) using the Simulated bike, and a FIT che
 | S10 | Ride view: Numbers only | No 3D; chase shown as a track |
 | S11 | Yeti chase: Off | No yeti, mirror or message |
 | S12 | Portrait and landscape on a phone | No scrolling or overlap on the ride screen |
+| S13 | With an unfinished real ride, tap Simulated bike | Refused; the ride is untouched |
 
 ## Manual: on the bike
 
